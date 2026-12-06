@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-v2
+  namespace: migration-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders-v2
+  template:
+    metadata:
+      labels:
+        app: orders-v2
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: orders-v2
+          image: orders-v2:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-v2
+  namespace: migration-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: orders-v2
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

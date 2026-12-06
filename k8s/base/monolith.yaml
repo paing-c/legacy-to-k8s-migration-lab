@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-monolith
+  namespace: migration-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: legacy-monolith
+  template:
+    metadata:
+      labels:
+        app: legacy-monolith
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: legacy-monolith
+          image: legacy-monolith:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy-users
+  namespace: migration-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: legacy-monolith
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy-orders
+  namespace: migration-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: legacy-monolith
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
